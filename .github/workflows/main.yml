@@ -1,14 +1,36 @@
-name: Bot Environment Test
+name: Telegram Bot Test
 
 on:
   workflow_dispatch:
 
 jobs:
-  test:
+  test-bot:
     runs-on: ubuntu-latest
-    steps:
-      - name: Check Python
-        run: python3 --version
+    timeout-minutes: 15
 
-      - name: Check Docker
-        run: docker --version
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build bot Docker image
+        run: docker build -t telegram-leech-bot .
+
+      - name: Start bot
+        run: |
+          docker run -d --name leechbot \
+            -e BOT_TOKEN="${{ secrets.BOT_TOKEN }}" \
+            -e OWNER_ID="${{ secrets.OWNER_ID }}" \
+            -e TELEGRAM_API="${{ secrets.TELEGRAM_API }}" \
+            -e TELEGRAM_HASH="${{ secrets.TELEGRAM_HASH }}" \
+            telegram-leech-bot
+
+          sleep 90
+
+          if [ "$(docker inspect -f '{{.State.Running}}' leechbot)" != "true" ]; then
+            docker logs leechbot
+            exit 1
+          fi
+
+      - name: Stop test
+        if: always()
+        run: docker rm -f leechbot || true
