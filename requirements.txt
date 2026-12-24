@@ -1,3 +1,4 @@
+setuptools==80.9.0
 anytree
 aria2p
 beautifulsoup4
